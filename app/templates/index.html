@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WineSnap Web</title>
+  <style>
+    :root {
+      --bg: #f7f3ed;
+      --ink: #2a211c;
+      --paper: #fffdfa;
+      --line: #d8cec3;
+      --accent: #8b1e3f;
+      --ok: #166534;
+      --warn: #92400e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: linear-gradient(130deg, #fff8ef 0%, var(--bg) 55%, #eee6db 100%);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 22px rgba(42, 33, 28, 0.07);
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 8px; }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; }
+    .row { display: grid; gap: 10px; margin-bottom: 10px; }
+    .row-2 { grid-template-columns: 1fr 1fr; }
+    .row-3 { grid-template-columns: 1fr 1fr 1fr; }
+    label { font-size: 0.93rem; font-weight: 700; display: block; margin-bottom: 5px; }
+    input[type="text"], input[type="date"], input[type="number"], select, textarea, input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 0.95rem;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+    .pill-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 500;
+      margin: 0;
+      background: #f4ede5;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      border: 1px solid;
+    }
+    .status.ok { color: var(--ok); border-color: #bbf7d0; background: #f0fdf4; }
+    .status.warn { color: var(--warn); border-color: #fde68a; background: #fffbeb; }
+    button {
+      border: none;
+      background: var(--accent);
+      color: white;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.subtle { background: #6b7280; }
+    ul { margin: 0; padding-left: 18px; }
+    #result { white-space: pre-wrap; font-size: 0.9rem; }
+    @media (max-width: 680px) {
+      .row-2, .row-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <h1>WineSnap Web</h1>
+        {% if ms_connected %}
+          <div class="status ok">Microsoft 연결됨</div>
+        {% else %}
+          <div class="status warn">Microsoft 미연결</div>
+        {% endif %}
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <a href="/auth/microsoft/login"><button type="button">Microsoft 연결</button></a>
+        <form action="/logout" method="post"><button type="submit" class="subtle">로그아웃</button></form>
+      </div>
+    </div>
+
+    <form id="wineForm" class="card">
+      <h2>와인 기록 저장</h2>
+
+      <div class="row row-2">
+        <div>
+          <label for="wine_name">wine_name *</label>
+          <input id="wine_name" name="wine_name" type="text" required />
+        </div>
+        <div>
+          <label for="photo">photo (jpg/png) *</label>
+          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png" required />
+        </div>
+      </div>
+
+      <div class="row row-3">
+        <div>
+          <label for="rating">rating (1.0~5.0, 0.5)</label>
+          <input id="rating" name="rating" type="number" min="1" max="5" step="0.5" value="4.0" required />
+        </div>
+        <div>
+          <label for="date">date *</label>
+          <input id="date" name="date" type="date" value="{{ today }}" required />
+        </div>
+        <div>
+          <label for="situation">situation</label>
+          <select id="situation" name="situation">
+            <option>집</option><option>모임</option><option>레스토랑</option><option>여행</option><option>선물</option><option>기타</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row row-2">
+        <div>
+          <label>acidity</label>
+          <div class="pill-group">
+            <label><input type="radio" name="acidity" value="낮음" checked />낮음</label>
+            <label><input type="radio" name="acidity" value="중간" />중간</label>
+            <label><input type="radio" name="acidity" value="높음" />높음</label>
+          </div>
+        </div>
+        <div>
+          <label>body</label>
+          <div class="pill-group">
+            <label><input type="radio" name="body" value="가벼움" checked />가벼움</label>
+            <label><input type="radio" name="body" value="중간" />중간</label>
+            <label><input type="radio" name="body" value="묵직" />묵직</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="row row-2">
+        <div>
+          <label>tannin</label>
+          <div class="pill-group">
+            <label><input type="radio" name="tannin" value="약함" checked />약함</label>
+            <label><input type="radio" name="tannin" value="중간" />중간</label>
+            <label><input type="radio" name="tannin" value="강함" />강함</label>
+          </div>
+        </div>
+        <div>
+          <label>sweetness</label>
+          <div class="pill-group">
+            <label><input type="radio" name="sweetness" value="드라이" checked />드라이</label>
+            <label><input type="radio" name="sweetness" value="약간 단맛" />약간 단맛</label>
+            <label><input type="radio" name="sweetness" value="달콤" />달콤</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>aroma (복수선택)</label>
+          <div class="pill-group">
+            <label><input type="checkbox" name="aroma" value="과일" />과일</label>
+            <label><input type="checkbox" name="aroma" value="꽃" />꽃</label>
+            <label><input type="checkbox" name="aroma" value="오크" />오크</label>
+            <label><input type="checkbox" name="aroma" value="바닐라" />바닐라</label>
+            <label><input type="checkbox" name="aroma" value="향신료" />향신료</label>
+            <label><input type="checkbox" name="aroma" value="허브" />허브</label>
+            <label><input type="checkbox" name="aroma" value="미네랄" />미네랄</label>
+            <label><input type="checkbox" name="aroma" value="흙내음" />흙내음</label>
+            <label><input type="checkbox" name="aroma" value="훈연" />훈연</label>
+            <label><input type="checkbox" name="aroma" value="기타" />기타</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="notes">notes</label>
+          <textarea id="notes" name="notes" placeholder="짧은 메모"></textarea>
+        </div>
+      </div>
+
+      <button type="submit">저장</button>
+      <div id="result" style="margin-top:10px;"></div>
+    </form>
+
+    <div class="card">
+      <h2>최근 기록 (서버 SQLite)</h2>
+      <ul id="recentList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('wineForm');
+    const result = document.getElementById('result');
+    const recentList = document.getElementById('recentList');
+
+    async function loadRecent() {
+      const res = await fetch('/api/entries');
+      if (!res.ok) return;
+      const data = await res.json();
+      recentList.innerHTML = '';
+      for (const item of data.items) {
+        const li = document.createElement('li');
+        li.textContent = `${item.drink_date} | ${item.wine_name} | ⭐ ${item.rating} | ${item.image_filename}`;
+        recentList.appendChild(li);
+      }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      result.textContent = '저장 중...';
+
+      const fd = new FormData(form);
+      const response = await fetch('/api/entries', {
+        method: 'POST',
+        body: fd,
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        result.textContent = `실패: ${payload.detail || response.statusText}`;
+        return;
+      }
+
+      result.textContent = `성공: ${payload.filename}\nOneDrive/Wine/Images 및 WineLog.md에 반영되었습니다.`;
+      form.reset();
+      document.getElementById('date').value = '{{ today }}';
+      await loadRecent();
+    });
+
+    loadRecent();
+  </script>
+</body>
+</html>

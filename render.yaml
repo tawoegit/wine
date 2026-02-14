@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: winesnap-web
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/status
+    disk:
+      name: winesnap-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: APP_HOST
+        value: 0.0.0.0
+      - key: APP_PORT
+        value: 8000
+      - key: APP_BASE_URL
+        sync: false
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: MS_TENANT_ID
+        value: common
+      - key: MS_CLIENT_ID
+        sync: false
+      - key: MS_CLIENT_SECRET
+        sync: false
+      - key: MS_REDIRECT_PATH
+        value: /auth/microsoft/callback
+      - key: TOKEN_CACHE_FILE
+        value: /data/token_cache.bin
+      - key: DATABASE_FILE
+        value: /data/winesnap.db
